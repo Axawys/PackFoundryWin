@@ -20,11 +20,13 @@ class AppLocalizations {
   bool get _isRu => locale.languageCode == 'ru';
 
   String get settings => _isRu ? 'Настройки' : 'Settings';
+  String packLatchVersion(String version) =>
+      _isRu ? 'Версия PackLatch $version' : 'PackLatch version $version';
   String get welcomeTitle =>
-      _isRu ? 'Добро пожаловать в PackFoundry' : 'Welcome to PackFoundry';
+      _isRu ? 'Добро пожаловать в PackLatch' : 'Welcome to PackLatch';
   String get welcomeIntro => _isRu
-      ? 'PackFoundry помогает собрать Flutter-проект и подготовить установщики без ручной рутины.'
-      : 'PackFoundry helps build Flutter projects and prepare installers without repetitive release chores.';
+      ? 'PackLatch помогает собрать Flutter-проект и подготовить установщики без ручной рутины.'
+      : 'PackLatch helps build Flutter projects and prepare installers without repetitive release chores.';
   String get welcomeFeatureProject => _isRu
       ? 'Выберите папку Flutter-проекта, и приложение проверит доступные цели сборки.'
       : 'Choose a Flutter project folder and the app will check available build targets.';
@@ -65,7 +67,7 @@ class AppLocalizations {
   String get chooseOutput => _isRu ? 'Выбрать папку экспорта' : 'Choose output';
   String get exportConfig => _isRu ? 'Экспорт конфига' : 'Export config';
   String get configFileType =>
-      _isRu ? 'PackFoundry config' : 'PackFoundry config';
+      _isRu ? 'Конфиг PackLatch' : 'PackLatch config';
   String get iconTypeGroup => _isRu ? 'Иконки приложения' : 'Application icons';
   String get chooseIcon => _isRu ? 'Выбрать иконку' : 'Choose icon';
   String get pubspecFound =>
@@ -88,7 +90,7 @@ class AppLocalizations {
   String get projectIconMissing =>
       _isRu ? 'Иконка в assets не найдена' : 'No icon found in assets';
   String get configExported =>
-      _isRu ? 'Конфиг PackFoundry сохранён.' : 'PackFoundry config was saved.';
+      _isRu ? 'Конфиг PackLatch сохранён.' : 'PackLatch config was saved.';
 
   String configImportFailed(String detail) {
     return _isRu
@@ -310,6 +312,16 @@ class AppLocalizations {
   String toolsNotInstalled(String names) =>
       _isRu ? 'Не установлено: $names' : 'Not installed: $names';
   String get build => _isRu ? 'Сборка' : 'Build';
+  String get showBuildMonitor => _isRu
+      ? 'Показывать нагрузку при сборке'
+      : 'Show system load during builds';
+  String get buildMonitorCpu => _isRu ? 'ЦП' : 'CPU';
+  String get buildMonitorMemory => _isRu ? 'ОЗУ' : 'RAM';
+  String get buildMonitorCpuTemperature =>
+      _isRu ? 'Температура ЦП' : 'CPU temperature';
+  String get buildMonitorTemperatureUnavailable => _isRu
+      ? 'Датчик температуры ЦП недоступен'
+      : 'CPU temperature sensor unavailable';
   String selectedTargets(int count) {
     if (!_isRu) {
       return '$count selected target${count == 1 ? '' : 's'}';
@@ -407,8 +419,8 @@ class AppLocalizations {
   String get copiedToClipboard =>
       _isRu ? 'Скопировано в буфер обмена' : 'Copied to clipboard';
   String get selectProjectForCommands => _isRu
-      ? 'Выберите Flutter-проект, чтобы PackFoundry подставил реальные пути и имена.'
-      : 'Select a Flutter project so PackFoundry can resolve real paths and names.';
+      ? 'Выберите Flutter-проект, чтобы PackLatch подставил реальные пути и имена.'
+      : 'Select a Flutter project so PackLatch can resolve real paths and names.';
   String overallProgressLabel(int progress) {
     return _isRu
         ? 'Общий прогресс: $progress%'
@@ -573,8 +585,8 @@ class AppLocalizations {
     return switch (id) {
       'project' =>
         _isRu
-            ? 'PackFoundry проверяет, что выбранная папка похожа на Flutter-проект: есть pubspec.yaml, понятна папка экспорта и можно прочитать базовые настройки приложения.'
-            : 'PackFoundry checks that the selected folder looks like a Flutter project: pubspec.yaml exists, the export folder is usable, and basic app metadata can be read.',
+            ? 'PackLatch проверяет, что выбранная папка похожа на Flutter-проект: есть pubspec.yaml, понятна папка экспорта и можно прочитать базовые настройки приложения.'
+            : 'PackLatch checks that the selected folder looks like a Flutter project: pubspec.yaml exists, the export folder is usable, and basic app metadata can be read.',
       'workspace' =>
         _isRu
             ? 'Проект копируется во временную папку. Размер окна и иконка применяются только к этой копии, поэтому исходники проекта не меняются.'
@@ -589,28 +601,28 @@ class AppLocalizations {
             : 'flutter build windows --release runs in the temporary copy. Flutter compiles the app, plugins and native runner into build\\windows\\x64\\runner\\Release.',
       'installer' =>
         _isRu
-            ? 'PackFoundry генерирует setup.iss из названия, версии, разработчика, сайта, лицензии и иконки, затем ISCC.exe собирает setup.exe и кладёт его в папку экспорта.'
-            : 'PackFoundry generates setup.iss from the name, version, publisher, homepage, license and icon, then ISCC.exe compiles setup.exe into the export folder.',
+            ? 'PackLatch генерирует setup.iss из названия, версии, разработчика, сайта, лицензии и иконки, затем ISCC.exe собирает setup.exe и кладёт его в папку экспорта.'
+            : 'PackLatch generates setup.iss from the name, version, publisher, homepage, license and icon, then ISCC.exe compiles setup.exe into the export folder.',
       'portable' =>
         _isRu
-            ? 'PackFoundry генерирует portable.iss, и ISCC.exe упаковывает приложение в один exe. При запуске он распаковывает приложение во временную папку, запускает его и удаляет папку после закрытия. В систему ничего не устанавливается.'
-            : 'PackFoundry generates portable.iss and ISCC.exe packs the app into one exe. When started, it unpacks the app into a temporary folder, runs it and deletes the folder once the app closes. Nothing is installed.',
+            ? 'PackLatch генерирует portable.iss, и ISCC.exe упаковывает приложение в один exe. При запуске он распаковывает приложение во временную папку, запускает его и удаляет папку после закрытия. В систему ничего не устанавливается.'
+            : 'PackLatch generates portable.iss and ISCC.exe packs the app into one exe. When started, it unpacks the app into a temporary folder, runs it and deletes the folder once the app closes. Nothing is installed.',
       'android-build' =>
         _isRu
             ? 'Во временной копии запускается flutter build apk --release через Gradle и Android SDK.'
             : 'flutter build apk --release runs in the temporary copy through Gradle and the Android SDK.',
       'summary' =>
         _isRu
-            ? 'На этом этапе PackFoundry подтверждает, что выбранные артефакты записаны в папку экспорта, и завершает общий прогресс сборки.'
-            : 'At this step, PackFoundry confirms that selected artifacts were written to the export folder and completes the overall build progress.',
+            ? 'На этом этапе PackLatch подтверждает, что выбранные артефакты записаны в папку экспорта, и завершает общий прогресс сборки.'
+            : 'At this step, PackLatch confirms that selected artifacts were written to the export folder and completes the overall build progress.',
       'cleanup' =>
         _isRu
             ? 'Удаляется временная копия проекта вместе с промежуточными файлами сборки.'
             : 'The temporary project copy is removed together with build intermediates.',
       _ =>
         _isRu
-            ? 'PackFoundry выполняет технический этап сборки и обновляет прогресс по мере получения событий.'
-            : 'PackFoundry runs a technical build step and updates progress as events arrive.',
+            ? 'PackLatch выполняет технический этап сборки и обновляет прогресс по мере получения событий.'
+            : 'PackLatch runs a technical build step and updates progress as events arrive.',
     };
   }
 }

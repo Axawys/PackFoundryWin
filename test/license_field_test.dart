@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pack_foundry/ui/widgets/license_field.dart';
+import 'package:pack_latch/ui/widgets/license_field.dart';
 
 void main() {
   testWidgets('picks a license from the list and cannot be typed into', (

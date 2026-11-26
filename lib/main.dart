@@ -26,6 +26,7 @@ class _PackFoundryAppState extends State<PackFoundryApp> {
   ThemeMode _themeMode = ThemeMode.system;
   AppLocaleMode _localeMode = AppLocaleMode.system;
   bool _showWelcome = false;
+  bool _showBuildMonitor = true;
   bool _settingsLoaded = false;
   bool? _darkTitleBar;
 
@@ -45,6 +46,7 @@ class _PackFoundryAppState extends State<PackFoundryApp> {
       _themeMode = settings.themeMode;
       _localeMode = settings.localeMode;
       _showWelcome = settings.showWelcome;
+      _showBuildMonitor = settings.showBuildMonitor;
       _settingsLoaded = true;
     });
   }
@@ -61,6 +63,11 @@ class _PackFoundryAppState extends State<PackFoundryApp> {
       _localeMode = localeMode;
     });
     await _preferences.saveLocaleMode(localeMode);
+  }
+
+  Future<void> _setShowBuildMonitor(bool showBuildMonitor) async {
+    setState(() => _showBuildMonitor = showBuildMonitor);
+    await _preferences.saveShowBuildMonitor(showBuildMonitor);
   }
 
   void _syncTitleBar(bool dark) {
@@ -87,7 +94,7 @@ class _PackFoundryAppState extends State<PackFoundryApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'PackFoundry',
+      title: 'PackLatch',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
       locale: _localeMode.locale,
@@ -108,8 +115,10 @@ class _PackFoundryAppState extends State<PackFoundryApp> {
         themeMode: _themeMode,
         localeMode: _localeMode,
         showWelcome: _settingsLoaded && _showWelcome,
+        showBuildMonitor: _showBuildMonitor,
         onThemeModeChanged: _setThemeMode,
         onLocaleModeChanged: _setLocaleMode,
+        onShowBuildMonitorChanged: _setShowBuildMonitor,
         onWelcomeCompleted: _completeWelcome,
         enableToolchainDiagnostics: widget.enableToolchainDiagnostics,
       ),

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pack_foundry/core/services/flutter_locator.dart';
+import 'package:pack_latch/core/services/flutter_locator.dart';
 
 void main() {
   late Directory root;

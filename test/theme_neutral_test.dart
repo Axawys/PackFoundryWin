@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pack_foundry/ui/theme/app_theme.dart';
+import 'package:pack_latch/ui/theme/app_theme.dart';
 
 void main() {
   // The UI must stay neutral: no accent hue on surfaces or primary (in

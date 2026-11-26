@@ -6,11 +6,13 @@ import 'package:flutter/services.dart';
 import '../../core/models/build_configuration.dart';
 import '../../core/models/build_log_entry.dart';
 import '../../core/models/build_target.dart';
+import '../../core/services/build_system_monitor.dart';
 import '../../core/services/package_file_names.dart';
 import '../../core/services/windows_installer_files.dart';
 import '../../core/services/windows_tools.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import 'build_system_metrics.dart';
 import 'workspace_card.dart';
 
 /// Build workspace: the step plan on one side and, on the other, the cmd.exe
@@ -28,6 +30,7 @@ class BuildPanel extends StatefulWidget {
     required this.onRun,
     required this.onStop,
     this.configuration,
+    this.systemMonitor,
     super.key,
   });
 
@@ -42,6 +45,7 @@ class BuildPanel extends StatefulWidget {
   final VoidCallback onRun;
   final VoidCallback onStop;
   final BuildConfiguration? configuration;
+  final BuildSystemMonitor? systemMonitor;
 
   @override
   State<BuildPanel> createState() => _BuildPanelState();
@@ -122,6 +126,7 @@ class _BuildPanelState extends State<BuildPanel> {
     );
     final remainingSeconds = _estimatedRemainingSeconds(widget.roadmapSteps);
     final configuration = widget.configuration;
+    final systemMonitor = widget.systemMonitor;
     final selected = configuration == null
         ? const <BuildTarget>[]
         : [
@@ -256,6 +261,10 @@ class _BuildPanelState extends State<BuildPanel> {
                 ],
               ],
             ),
+          ],
+          if (widget.isBuilding && systemMonitor != null) ...[
+            const SizedBox(height: 12),
+            BuildSystemMetrics(monitor: systemMonitor),
           ],
         ],
       ),
@@ -1214,11 +1223,11 @@ class _BuildCommandPlan {
         r'if not exist "%EXPORT%" mkdir "%EXPORT%"',
       ],
       'build-script' => const [
-        r'rem PackFoundry writes build_setup.cmd, setup.iss and setup.ico to %EXPORT%',
+        r'rem PackLatch writes build_setup.cmd, setup.iss and setup.ico to %EXPORT%',
         r'call "%EXPORT%\build_setup.cmd" "%PROJECT%"',
       ],
       'workspace' => const [
-        r'set "WORK_ROOT=%TEMP%\packfoundry-manual"',
+        r'set "WORK_ROOT=%TEMP%\packlatch-manual"',
         r'set "WORKSPACE=%WORK_ROOT%\project"',
         r'robocopy "%PROJECT%" "%WORKSPACE%" /E /NFL /NDL /NJH /XD build .dart_tool .git .idea',
       ],
@@ -1228,7 +1237,7 @@ class _BuildCommandPlan {
       ],
       'installer' => [
         'set "ISCC=${_cmdValue(iscc)}"',
-        r'rem PackFoundry writes setup.iss to %WORK_ROOT%\inno',
+        r'rem PackLatch writes setup.iss to %WORK_ROOT%\inno',
         '"%ISCC%" /Qp "/DSourceDir=%WORKSPACE%\\${WindowsInstallerFiles.releaseFolder}" '
             '"/DMyAppExeName=${_cmdValue(metadata.exeName)}" "/O%EXPORT%" '
             r'"%WORK_ROOT%\inno\setup.iss"',
@@ -1236,7 +1245,7 @@ class _BuildCommandPlan {
       ],
       'portable' => [
         'set "ISCC=${_cmdValue(iscc)}"',
-        r'rem PackFoundry writes portable.iss to %WORK_ROOT%\inno',
+        r'rem PackLatch writes portable.iss to %WORK_ROOT%\inno',
         '"%ISCC%" /Qp "/DSourceDir=%WORKSPACE%\\${WindowsInstallerFiles.releaseFolder}" '
             '"/DMyAppExeName=${_cmdValue(metadata.exeName)}" "/O%EXPORT%" '
             r'"%WORK_ROOT%\inno\portable.iss"',

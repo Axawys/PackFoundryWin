@@ -27,7 +27,7 @@ class BuildService {
 
   /// Folder inside the temporary workspace that holds copies of local `path:`
   /// dependencies living outside the project folder.
-  static const _pathDependencyFolder = '.pack_foundry_path_deps';
+  static const _pathDependencyFolder = '.packlatch_path_deps';
 
   final WindowsTools _tools;
   final _installerFiles = const WindowsInstallerFiles();
@@ -537,11 +537,11 @@ class BuildService {
       if (output.contains('.plugin_symlinks') &&
           _tools.redirectionGuardEnforced()) {
         hint =
-            '\nPackFoundry runs with Windows RedirectionGuard, which a '
-            'portable exe made by an older PackFoundry or another Inno Setup '
+            '\nPackLatch runs with Windows RedirectionGuard, which a '
+            'portable exe made by an earlier release or another Inno Setup '
             'package turns on for the programs it starts. Flutter and CMake '
             'inherit it and cannot follow the plugin symlinks. Start '
-            'PackFoundry from its installed copy or from a portable exe '
+            'PackLatch from its installed copy or from a portable exe '
             'built by this version.';
       } else if (output.contains('symlink support') ||
           output.contains('developer mode')) {
@@ -1031,7 +1031,7 @@ class BuildService {
     required BuildConfiguration configuration,
   }) async {
     final tempRoot = await Directory.systemTemp.createTemp(
-      'pack_foundry_build_',
+      'packlatch_build_',
     );
     final workspace = Directory(_joinPath(tempRoot.path, 'project'));
     await _copyProjectDirectory(projectDirectory, workspace);

@@ -2,10 +2,53 @@
 
 #include <flutter_windows.h>
 #include <io.h>
+#include <shlobj.h>
 #include <stdio.h>
 #include <windows.h>
 
+#include <filesystem>
 #include <iostream>
+
+void MigrateLegacyPreferences() {
+  PWSTR roaming_path = nullptr;
+  if (FAILED(::SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr,
+                                    &roaming_path))) {
+    return;
+  }
+  const auto company_path = std::filesystem::path(roaming_path) / L"com.example";
+  ::CoTaskMemFree(roaming_path);
+
+  constexpr wchar_t kPreferencesFile[] = L"shared_preferences.json";
+  const auto destination = company_path / L"PackLatch" / kPreferencesFile;
+  std::error_code error;
+  if (std::filesystem::exists(destination, error) || error) {
+    return;
+  }
+
+  for (const auto* product : {L"PackFoundry", L"pack_foundry"}) {
+    const auto source = company_path / product / kPreferencesFile;
+    if (!std::filesystem::is_regular_file(source, error)) {
+      continue;
+    }
+
+    const auto directory = destination.parent_path();
+    std::filesystem::create_directories(directory, error);
+    wchar_t temporary_file[MAX_PATH];
+    if (error ||
+        !::GetTempFileNameW(directory.c_str(), L"pl", 0, temporary_file)) {
+      return;
+    }
+
+    // Publish a complete copy without replacing settings created by another
+    // instance. Keep the original file for older versions of the application.
+    if (::CopyFileW(source.c_str(), temporary_file, FALSE) &&
+        ::MoveFileExW(temporary_file, destination.c_str(), MOVEFILE_WRITE_THROUGH)) {
+      return;
+    }
+    ::DeleteFileW(temporary_file);
+    return;
+  }
+}
 
 void CreateAndAttachConsole() {
   if (::AllocConsole()) {

@@ -10,7 +10,7 @@ class ProjectConfigService {
     final file = File(path);
     final raw = jsonDecode(await file.readAsString());
     if (raw is! Map) {
-      throw const FormatException('PackFoundry config must be a JSON object.');
+      throw const FormatException('PackLatch config must be a JSON object.');
     }
     return _resolveRelativePaths(
       ProjectConfig.fromJson(Map<String, Object?>.from(raw)),

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pack_foundry/core/services/project_icon_finder.dart';
+import 'package:pack_latch/core/services/project_icon_finder.dart';
 
 void main() {
   late Directory project;

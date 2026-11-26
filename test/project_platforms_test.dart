@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pack_foundry/core/models/build_configuration.dart';
-import 'package:pack_foundry/core/models/build_log_entry.dart';
-import 'package:pack_foundry/core/models/build_target.dart';
-import 'package:pack_foundry/core/services/build_service.dart';
-import 'package:pack_foundry/core/services/project_platforms.dart';
+import 'package:pack_latch/core/models/build_configuration.dart';
+import 'package:pack_latch/core/models/build_log_entry.dart';
+import 'package:pack_latch/core/models/build_target.dart';
+import 'package:pack_latch/core/services/build_service.dart';
+import 'package:pack_latch/core/services/project_platforms.dart';
 
 void main() {
   late Directory project;

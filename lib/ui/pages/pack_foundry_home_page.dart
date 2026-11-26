@@ -19,6 +19,7 @@ import '../../core/models/tool_status.dart';
 import '../../core/services/android_device_service.dart';
 import '../../core/services/app_preferences.dart';
 import '../../core/services/build_service.dart';
+import '../../core/services/build_system_monitor.dart';
 import '../../core/services/flutter_locator.dart';
 import '../../core/services/project_config_service.dart';
 import '../../core/services/project_icon_finder.dart';
@@ -38,8 +39,10 @@ class PackFoundryHomePage extends StatefulWidget {
     required this.themeMode,
     required this.localeMode,
     required this.showWelcome,
+    required this.showBuildMonitor,
     required this.onThemeModeChanged,
     required this.onLocaleModeChanged,
+    required this.onShowBuildMonitorChanged,
     required this.onWelcomeCompleted,
     required this.enableToolchainDiagnostics,
     super.key,
@@ -48,8 +51,10 @@ class PackFoundryHomePage extends StatefulWidget {
   final ThemeMode themeMode;
   final AppLocaleMode localeMode;
   final bool showWelcome;
+  final bool showBuildMonitor;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<AppLocaleMode> onLocaleModeChanged;
+  final ValueChanged<bool> onShowBuildMonitorChanged;
   final WelcomeCompleted onWelcomeCompleted;
   final bool enableToolchainDiagnostics;
 
@@ -63,6 +68,7 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
   static const _workspaceCount = 3;
 
   final _buildService = BuildService();
+  final _buildMonitor = BuildSystemMonitor();
   final _toolchainService = ToolchainService();
   final _projectConfigService = const ProjectConfigService();
   final _androidDeviceService = AndroidDeviceService();
@@ -93,6 +99,7 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
   final _roadmapSteps = <BuildRoadmapStep>[];
   final _projectChecks = <ProjectCheck>[];
   final _configPresets = <ConfigPreset>[];
+  ConfigPreset? _projectConfigPreset;
 
   /// Targets that were selected when their platform disappeared from the
   /// project; they are selected again once the platform is back.
@@ -521,6 +528,9 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
     if (!oldWidget.showWelcome && widget.showWelcome) {
       _welcomeDialogShown = false;
     }
+    if (widget.showBuildMonitor != oldWidget.showBuildMonitor) {
+      _buildMonitor.setActive(_isBuilding && widget.showBuildMonitor);
+    }
     _scheduleWelcomeDialog();
   }
 
@@ -888,6 +898,7 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
 
   @override
   void dispose() {
+    _buildMonitor.dispose();
     _workspaceTabController.removeListener(_handleWorkspaceTabChanged);
     _workspaceTabController.dispose();
     final runningProject = _runningProjectProcess;
@@ -956,6 +967,7 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
       _buildLog.clear();
       _replaceRoadmapWithPreview();
     });
+    _buildMonitor.setActive(widget.showBuildMonitor);
 
     final configuration = BuildConfiguration(
       appName: _appNameController.text,
@@ -1031,6 +1043,7 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
       }
     } finally {
       if (mounted) {
+        _buildMonitor.setActive(false);
         setState(() {
           _isBuilding = false;
           _buildProgress = 0;
@@ -1661,6 +1674,7 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
     if (path == null) {
       setState(() {
         _projectPath = null;
+        _projectConfigPreset = null;
         _hasDesktopRunner = false;
         _projectChecks.clear();
         _projectPathController.clear();
@@ -1729,6 +1743,9 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
         _iconAutoDetected = detectedIcon != null;
       }
       _projectPath = path;
+      if (previousProject != path) {
+        _projectConfigPreset = null;
+      }
       _projectHomepage = projectMetadata.homepage;
       _updateTargetStatuses();
       if (!_isBuilding) {
@@ -1765,6 +1782,18 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
       }
       _applyDeveloperDefaults();
     });
+    unawaited(_discoverProjectConfig(path));
+  }
+
+  Future<void> _discoverProjectConfig(String projectPath) async {
+    final path = _joinPath(projectPath, ProjectConfig.fileName);
+    if (!await File(path).exists()) {
+      return;
+    }
+    final preset = await _readConfigPreset(path);
+    if (mounted && _projectPath == projectPath) {
+      setState(() => _projectConfigPreset = preset);
+    }
   }
 
   Future<void> _loadConfigPresets() async {
@@ -1795,7 +1824,8 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
       _configPresets
         ..clear()
         ..addAll(presets);
-      if (!keptPaths.contains(_activeConfigPath)) {
+      if (!keptPaths.contains(_activeConfigPath) &&
+          _projectConfigPreset?.path != _activeConfigPath) {
         _activeConfigPath = null;
       }
     });
@@ -1858,6 +1888,9 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
 
     try {
       final config = await _projectConfigService.load(path);
+      if (_projectConfigPreset?.path == path) {
+        await _pinConfigPath(path);
+      }
       if (!mounted) {
         return;
       }
@@ -1875,6 +1908,9 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
   }
 
   Future<void> _removeConfigPreset(ConfigPreset preset) async {
+    if (_projectConfigPreset?.path == preset.path) {
+      setState(() => _projectConfigPreset = null);
+    }
     final paths = List<String>.from(
       await _appPreferences.loadConfigPresetPaths(),
     )..remove(preset.path);
@@ -1891,12 +1927,17 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
       return;
     }
 
+    final activePath = _activeConfigPath;
     final location = await getSaveLocation(
       acceptedTypeGroups: [
         XTypeGroup(label: context.l10n.configFileType, extensions: ['json']),
       ],
-      initialDirectory: _projectPath,
-      suggestedName: 'packfoundry.json',
+      initialDirectory: activePath == null
+          ? _projectPath
+          : File(activePath).parent.path,
+      suggestedName: activePath == null
+          ? ProjectConfig.fileName
+          : ConfigPreset.fileNameOf(activePath),
       confirmButtonText: context.l10n.exportConfig,
       canCreateDirectories: true,
     );
@@ -2306,16 +2347,24 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
       ),
     ];
 
+    final discoveredPreset = _projectConfigPreset;
     final content = _WorkspaceContent(
       index: _workspaceIndex,
       themeMode: widget.themeMode,
       localeMode: widget.localeMode,
+      showBuildMonitor: widget.showBuildMonitor,
+      buildMonitor: _buildMonitor,
       toolGroups: toolGroups,
       installingToolTarget: _installingToolTarget,
       projectPath: _projectPath,
       projectPathController: _projectPathController,
       projectChecks: _projectChecks,
-      configPresets: _configPresets,
+      configPresets: [
+        ..._configPresets,
+        if (discoveredPreset != null &&
+            !_configPresets.any((preset) => preset.path == discoveredPreset.path))
+          discoveredPreset,
+      ],
       activeConfigPath: _activeConfigPath,
       iconPath: _iconPath,
       outputPath: _outputPath,
@@ -2353,6 +2402,7 @@ class _PackFoundryHomePageState extends State<PackFoundryHomePage>
       log: _buildLog,
       onThemeModeChanged: widget.onThemeModeChanged,
       onLocaleModeChanged: widget.onLocaleModeChanged,
+      onShowBuildMonitorChanged: widget.onShowBuildMonitorChanged,
       onInstallTools: _installTools,
       onRefreshTools: _refreshToolchainStatus,
       onCancelInstall: _cancelToolInstall,
@@ -2475,6 +2525,8 @@ class _WorkspaceContent extends StatelessWidget {
     required this.index,
     required this.themeMode,
     required this.localeMode,
+    required this.showBuildMonitor,
+    required this.buildMonitor,
     required this.toolGroups,
     required this.installingToolTarget,
     required this.projectPath,
@@ -2514,6 +2566,7 @@ class _WorkspaceContent extends StatelessWidget {
     required this.log,
     required this.onThemeModeChanged,
     required this.onLocaleModeChanged,
+    required this.onShowBuildMonitorChanged,
     required this.onInstallTools,
     required this.onRefreshTools,
     required this.onCancelInstall,
@@ -2543,6 +2596,8 @@ class _WorkspaceContent extends StatelessWidget {
   final int index;
   final ThemeMode themeMode;
   final AppLocaleMode localeMode;
+  final bool showBuildMonitor;
+  final BuildSystemMonitor buildMonitor;
   final List<ToolchainGroup> toolGroups;
   final ToolchainInstallTarget? installingToolTarget;
   final String? projectPath;
@@ -2583,6 +2638,7 @@ class _WorkspaceContent extends StatelessWidget {
   final List<BuildLogEntry> log;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<AppLocaleMode> onLocaleModeChanged;
+  final ValueChanged<bool> onShowBuildMonitorChanged;
   final ValueChanged<ToolchainInstallTarget> onInstallTools;
   final VoidCallback onRefreshTools;
   final VoidCallback onCancelInstall;
@@ -2639,6 +2695,8 @@ class _WorkspaceContent extends StatelessWidget {
           localeMode: localeMode,
           onThemeModeChanged: onThemeModeChanged,
           onLocaleModeChanged: onLocaleModeChanged,
+          showBuildMonitor: showBuildMonitor,
+          onShowBuildMonitorChanged: onShowBuildMonitorChanged,
           defaultOutputPath: defaultOutputPath,
           onChooseDefaultOutput: onChooseDefaultOutput,
           onResetDefaultOutput: onResetDefaultOutput,
@@ -2704,6 +2762,7 @@ class _WorkspaceContent extends StatelessWidget {
         BuildPanel(
           selectedTargets: selectedTargets,
           isBuilding: isBuilding,
+          systemMonitor: showBuildMonitor ? buildMonitor : null,
           isRunning: isRunningProject,
           canRun: canRunProject,
           progress: progress,

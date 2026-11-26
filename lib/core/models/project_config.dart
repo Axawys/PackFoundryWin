@@ -18,6 +18,8 @@ class ProjectConfig {
     required this.packageTypes,
   });
 
+  // Keep the file name and wire values readable by previous releases.
+  static const fileName = 'packfoundry.json';
   static const chooseInPackFoundry = r'$choose_in_packfoundry';
   static const schema = 'packfoundry.config.v1';
 

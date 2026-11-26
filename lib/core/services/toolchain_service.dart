@@ -353,7 +353,7 @@ class ToolchainService {
       final sdkManager = managedSdkManager;
       if (!sdkManager.existsSync()) {
         tempDirectory = await Directory.systemTemp.createTemp(
-          'pack_foundry_android_tools_',
+          'packlatch_android_tools_',
         );
         final zipFile = File(
           _joinPath(tempDirectory.path, 'cmdline-tools.zip'),

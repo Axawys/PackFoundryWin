@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:pack_foundry/core/services/android_device_service.dart';
+import 'package:pack_latch/core/services/android_device_service.dart';
 
 void main() {
   test('parses attached devices with their model and state', () {

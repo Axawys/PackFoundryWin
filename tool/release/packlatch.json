@@ -1,0 +1,12 @@
+{
+  "schema": "packfoundry.config.v1",
+  "projectPath": "../..",
+  "outputPath": "../../build/release",
+  "iconPath": "../../windows/runner/resources/app_icon.ico",
+  "appName": "PackLatch",
+  "publisherName": "Axawys",
+  "homepageUrl": "https://github.com/Axawys/PackFoundryWin",
+  "license": "GPL-2.0-only",
+  "window": { "width": 1280, "height": 720 },
+  "packageTypes": ["portable"]
+}

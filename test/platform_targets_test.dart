@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pack_foundry/main.dart';
+import 'package:pack_latch/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -120,5 +120,48 @@ void main() {
     await reopenProjectTab(tester);
 
     expect(tile('apk'), findsOneWidget);
+  });
+
+  testWidgets('discovers and applies a legacy config in the chosen project', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final path = project('legacy', windows: true);
+    File('$path${Platform.pathSeparator}packfoundry.json').writeAsStringSync(
+      r'{"schema":"packfoundry.config.v1","appName":"Legacy App",'
+      r'"projectPath":"$choose_in_packfoundry","packageTypes":["portable"]}',
+    );
+    await tester.pumpWidget(
+      const PackFoundryApp(enableToolchainDiagnostics: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => openProject(tester, path));
+    await tester.pumpAndSettle();
+
+    Future<void> waitFor(Finder finder) async {
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(seconds: 3));
+        while (finder.evaluate().isEmpty && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+          await tester.pump();
+        }
+      });
+      expect(finder, findsWidgets);
+    }
+
+    await tester.tap(find.byTooltip('Configs'));
+    await tester.pumpAndSettle();
+    final preset = find.text('packfoundry');
+    await waitFor(preset);
+    await tester.runAsync(() => tester.tap(preset));
+    await tester.pumpAndSettle();
+
+    await waitFor(find.text('Legacy App'));
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getStringList('configPresets'), [
+      '$path${Platform.pathSeparator}packfoundry.json',
+    ]);
   });
 }

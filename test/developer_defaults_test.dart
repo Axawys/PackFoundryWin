@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pack_foundry/core/models/developer_defaults.dart';
+import 'package:pack_latch/core/models/developer_defaults.dart';
 
 void main() {
   test('joins the GitHub profile with the project folder name', () {

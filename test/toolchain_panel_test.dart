@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:pack_foundry/core/models/tool_status.dart';
-import 'package:pack_foundry/l10n/app_localizations.dart';
-import 'package:pack_foundry/ui/theme/app_theme.dart';
-import 'package:pack_foundry/ui/widgets/toolchain_panel.dart';
+import 'package:pack_latch/core/models/tool_status.dart';
+import 'package:pack_latch/l10n/app_localizations.dart';
+import 'package:pack_latch/ui/theme/app_theme.dart';
+import 'package:pack_latch/ui/widgets/toolchain_panel.dart';
 
 void main() {
   Widget buildPanel(

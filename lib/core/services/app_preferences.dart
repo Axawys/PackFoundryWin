@@ -9,6 +9,7 @@ class AppPreferences {
   static const _themeModeKey = 'themeMode';
   static const _localeModeKey = 'localeMode';
   static const _hideWelcomeKey = 'hideWelcome';
+  static const _showBuildMonitorKey = 'showBuildMonitor';
   static const _releaseTagKey = 'releaseTag';
   static const _developerEmailKey = 'developerEmail';
   static const _publisherNameKey = 'publisherName';
@@ -29,6 +30,7 @@ class AppPreferences {
       themeMode: _themeModeFromName(preferences.getString(_themeModeKey)),
       localeMode: _localeModeFromName(preferences.getString(_localeModeKey)),
       showWelcome: !(preferences.getBool(_hideWelcomeKey) ?? false),
+      showBuildMonitor: preferences.getBool(_showBuildMonitorKey) ?? true,
     );
   }
 
@@ -45,6 +47,11 @@ class AppPreferences {
   Future<void> saveHideWelcome(bool hideWelcome) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_hideWelcomeKey, hideWelcome);
+  }
+
+  Future<void> saveShowBuildMonitor(bool showBuildMonitor) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_showBuildMonitorKey, showBuildMonitor);
   }
 
   Future<SavedReleaseMetadata> loadReleaseMetadata() async {
@@ -202,11 +209,13 @@ class AppSettings {
     required this.themeMode,
     required this.localeMode,
     required this.showWelcome,
+    required this.showBuildMonitor,
   });
 
   final ThemeMode themeMode;
   final AppLocaleMode localeMode;
   final bool showWelcome;
+  final bool showBuildMonitor;
 }
 
 class SavedReleaseMetadata {

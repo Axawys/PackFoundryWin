@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/models/developer_defaults.dart';
 import '../../core/models/output_file_name.dart';
@@ -23,6 +24,8 @@ class SettingsWorkspace extends StatelessWidget {
     required this.localeMode,
     required this.onThemeModeChanged,
     required this.onLocaleModeChanged,
+    required this.showBuildMonitor,
+    required this.onShowBuildMonitorChanged,
     required this.defaultOutputPath,
     required this.onChooseDefaultOutput,
     required this.onResetDefaultOutput,
@@ -45,6 +48,8 @@ class SettingsWorkspace extends StatelessWidget {
   final AppLocaleMode localeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<AppLocaleMode> onLocaleModeChanged;
+  final bool showBuildMonitor;
+  final ValueChanged<bool> onShowBuildMonitorChanged;
   final String? defaultOutputPath;
   final VoidCallback onChooseDefaultOutput;
   final VoidCallback onResetDefaultOutput;
@@ -94,7 +99,54 @@ class SettingsWorkspace extends StatelessWidget {
           onRefresh: onRefreshTools,
           onCancelInstall: onCancelInstall,
         ),
+        const _AppVersion(),
       ],
+    );
+  }
+}
+
+class _AppVersion extends StatefulWidget {
+  const _AppVersion();
+
+  @override
+  State<_AppVersion> createState() => _AppVersionState();
+}
+
+class _AppVersionState extends State<_AppVersion> {
+  late final _version = _loadVersion();
+
+  Future<String?> _loadVersion() async {
+    const channel = MethodChannel('packfoundry/app_info');
+    try {
+      return await channel.invokeMethod<String>('getVersion');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: _version,
+      builder: (context, snapshot) {
+        final version = snapshot.data;
+        if (version == null || version.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final theme = Theme.of(context);
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: SelectableText(
+            context.l10n.packLatchVersion(version),
+            textAlign: TextAlign.end,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -370,6 +422,13 @@ class _InterfaceForm extends StatelessWidget {
           selected: {w.localeMode},
           onSelectionChanged: (selection) =>
               w.onLocaleModeChanged(selection.single),
+        ),
+        const SizedBox(height: 12),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.showBuildMonitor),
+          value: w.showBuildMonitor,
+          onChanged: w.onShowBuildMonitorChanged,
         ),
       ],
     );

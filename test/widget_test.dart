@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,16 +7,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:pack_foundry/core/models/build_log_entry.dart';
-import 'package:pack_foundry/core/models/build_target.dart';
-import 'package:pack_foundry/core/models/build_configuration.dart';
-import 'package:pack_foundry/core/models/project_config.dart';
-import 'package:pack_foundry/core/services/build_service.dart';
-import 'package:pack_foundry/core/services/project_config_service.dart';
-import 'package:pack_foundry/l10n/app_localizations.dart';
-import 'package:pack_foundry/main.dart';
-import 'package:pack_foundry/ui/widgets/build_panel.dart';
-import 'package:pack_foundry/ui/widgets/version_field.dart';
+import 'package:pack_latch/core/models/build_log_entry.dart';
+import 'package:pack_latch/core/models/build_target.dart';
+import 'package:pack_latch/core/models/build_configuration.dart';
+import 'package:pack_latch/core/models/project_config.dart';
+import 'package:pack_latch/core/services/build_service.dart';
+import 'package:pack_latch/core/services/build_system_monitor.dart';
+import 'package:pack_latch/core/services/project_config_service.dart';
+import 'package:pack_latch/l10n/app_localizations.dart';
+import 'package:pack_latch/main.dart';
+import 'package:pack_latch/ui/widgets/build_panel.dart';
+import 'package:pack_latch/ui/widgets/version_field.dart';
 
 /// A workspace tab; the Project workspace has a Build button of its own.
 Finder tab(String label) =>
@@ -31,7 +33,15 @@ void main() {
     SharedPreferences.setMockInitialValues({'hideWelcome': true});
   });
 
-  testWidgets('shows PackFoundry workspaces', (tester) async {
+  testWidgets('shows PackLatch workspaces', (tester) async {
+    const appInfo = MethodChannel('packfoundry/app_info');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(appInfo, (call) async {
+      expectSync(call.method, 'getVersion');
+      return '3.4.5';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(appInfo, null));
+
     await tester.pumpWidget(
       const PackFoundryApp(enableToolchainDiagnostics: false),
     );
@@ -48,17 +58,115 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pump();
+    await tester.pump();
     expect(find.text('Toolchain'), findsOneWidget);
     expect(find.text('Developer defaults'), findsOneWidget);
     expect(find.text('Interface'), findsOneWidget);
     expect(find.text('Output files'), findsOneWidget);
     expect(find.text('Interface theme'), findsOneWidget);
+    expect(find.text('PackLatch version 3.4.5'), findsOneWidget);
 
     await tester.tap(tab('Build'));
     await tester.pump();
     // setup.exe is selected out of the box.
     expect(find.text('1 selected target'), findsOneWidget);
     expect(find.bySubtype<FilledButton>(), findsOneWidget);
+  });
+
+  testWidgets('saves the build monitor toggle from Settings', (tester) async {
+    await tester.pumpWidget(
+      const PackFoundryApp(enableToolchainDiagnostics: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tab('Settings'));
+    await tester.pumpAndSettle();
+
+    final toggle = find.widgetWithText(
+      SwitchListTile,
+      'Show system load during builds',
+    );
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('showBuildMonitor'), isFalse);
+  });
+
+  testWidgets('shows live build load and stops sampling when disabled', (
+    tester,
+  ) async {
+    const channel = MethodChannel('packfoundry/system_monitor');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var samples = 0;
+    var stops = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'stop') {
+        stops++;
+        return null;
+      }
+      expectSync(call.method, 'sample');
+      samples++;
+      return {
+        'cpuPercent': 42.0,
+        'memoryPercent': 63.0,
+        if (samples == 1) 'cpuTemperature': 68.0,
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final monitor = BuildSystemMonitor();
+    addTearDown(monitor.dispose);
+
+    Widget buildTab({required bool building, required bool enabled}) {
+      return MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+        ],
+        home: Scaffold(
+          body: BuildPanel(
+            selectedTargets: 1,
+            isBuilding: building,
+            progress: 0,
+            roadmapSteps: const [],
+            log: const [],
+            isRunning: false,
+            canRun: false,
+            onBuild: () {},
+            onRun: () {},
+            onStop: () {},
+            systemMonitor: enabled ? monitor : null,
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildTab(building: false, enabled: true));
+    expect(find.text('CPU temperature'), findsNothing);
+    expect(samples, 0);
+
+    monitor.setActive(true);
+    await tester.pumpWidget(buildTab(building: true, enabled: true));
+    await tester.pump();
+    expect(find.text('42%'), findsOneWidget);
+    expect(find.text('63%'), findsOneWidget);
+    expect(find.text('68 °C'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(samples, 2);
+    expect(find.byTooltip('CPU temperature sensor unavailable'), findsOneWidget);
+    expect(monitor.value, hasLength(2));
+
+    monitor.setActive(false);
+    await tester.pumpWidget(buildTab(building: true, enabled: false));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('CPU temperature'), findsNothing);
+    expect(monitor.value, isEmpty);
+    expect(samples, 2);
+    expect(stops, 1);
   });
 
   test('creates a pending roadmap preview from selected targets', () {
@@ -233,7 +341,7 @@ void main() {
     );
   });
 
-  test('saves and loads PackFoundry project config', () async {
+  test('loads and resaves a legacy PackFoundry config', () async {
     final tempDir = await Directory.systemTemp.createTemp(
       'pack_foundry_config_test_',
     );
@@ -242,23 +350,18 @@ void main() {
     final service = ProjectConfigService();
     final separator = Platform.pathSeparator;
     final configPath = '${tempDir.path}${separator}packfoundry.json';
-    final config = ProjectConfig(
-      projectPath: '.',
-      outputPath: ProjectConfig.chooseInPackFoundry,
-      iconPath: 'assets/icon.png',
-      appName: 'HashChecker',
-      releaseTag: 'v2.1.1',
-      developerEmail: 'dev@example.com',
-      publisherName: 'Example Studio',
-      homepageUrl: 'https://example.com',
-      license: 'GPL-2.0-only',
-      description: 'Checks file hashes.',
-      windowWidth: 1280,
-      windowHeight: 800,
-      packageTypes: const ['exe', 'cmd', 'apk'],
-    );
-
-    await service.save(configPath, config);
+    await File(configPath).writeAsString(r'''
+{
+  "schema": "packfoundry.config.v1",
+  "projectPath": ".",
+  "outputPath": "$choose_in_packfoundry",
+  "iconPath": "assets/icon.png",
+  "appName": "HashChecker",
+  "releaseTag": "v2.1.1",
+  "window": {"width": 1280, "height": 800},
+  "packageTypes": ["exe", "cmd", "apk"]
+}
+''');
     final loaded = await service.load(configPath);
 
     expect(loaded.projectPath, '${tempDir.path}$separator.');
@@ -269,6 +372,12 @@ void main() {
     );
     expect(loaded.releaseTag, 'v2.1.1');
     expect(loaded.packageTypes, ['exe', 'cmd', 'apk']);
+
+    await service.save(configPath, loaded);
+    final saved = jsonDecode(await File(configPath).readAsString()) as Map;
+    expect(saved['schema'], 'packfoundry.config.v1');
+    expect(saved['outputPath'], r'$choose_in_packfoundry');
+    expect((await service.load(configPath)).packageTypes, ['exe', 'cmd', 'apk']);
   });
 
   testWidgets('shows roadmap before starting the selected build', (
@@ -296,7 +405,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(
       find.text(
-        'Select a Flutter project so PackFoundry can resolve real paths and names.',
+        'Select a Flutter project so PackLatch can resolve real paths and names.',
       ),
       findsOneWidget,
     );
@@ -548,7 +657,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Welcome to PackFoundry'), findsOneWidget);
+    expect(find.text('Welcome to PackLatch'), findsOneWidget);
     expect(find.text('Interface theme'), findsOneWidget);
     expect(find.text('System'), findsOneWidget);
     expect(find.text('Do not show again'), findsOneWidget);

@@ -2,14 +2,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pack_foundry/core/models/build_configuration.dart';
-import 'package:pack_foundry/core/models/build_log_entry.dart';
-import 'package:pack_foundry/core/models/build_target.dart';
-import 'package:pack_foundry/core/models/output_file_name.dart';
-import 'package:pack_foundry/core/services/build_service.dart';
-import 'package:pack_foundry/core/services/windows_icon.dart';
-import 'package:pack_foundry/core/services/windows_installer_files.dart';
-import 'package:pack_foundry/core/services/windows_tools.dart';
+import 'package:pack_latch/core/models/build_configuration.dart';
+import 'package:pack_latch/core/models/build_log_entry.dart';
+import 'package:pack_latch/core/models/build_target.dart';
+import 'package:pack_latch/core/models/output_file_name.dart';
+import 'package:pack_latch/core/services/build_service.dart';
+import 'package:pack_latch/core/services/windows_icon.dart';
+import 'package:pack_latch/core/services/windows_installer_files.dart';
+import 'package:pack_latch/core/services/windows_tools.dart';
 
 void main() {
   late Directory project;
